@@ -1,0 +1,66 @@
+{
+  "name": "tracker-kdkmp-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend Tracker KDKMP (Express 5 + TypeScript) — pengganti runtime Apps Script tracker-kdkmp-gcp",
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/src/index.js",
+    "migrate": "node dist/src/db/migrate.js",
+    "migrate:dev": "tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "etl": "tsx --env-file-if-exists=.env src/etl/cli.ts",
+    "etl:prod": "node dist/src/etl/cli.js",
+    "demo:data": "tsx --env-file-if-exists=.env test/e2e/seed-demo.ts",
+    "openapi": "tsx src/openapi/generate.ts openapi.json",
+    "openapi:check": "tsx src/openapi/generate.ts --check openapi.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "test:api": "vitest run test/api",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "seed:admin": "node dist/src/db/seed-admin.js",
+    "seed:admin:dev": "tsx --env-file-if-exists=.env src/db/seed-admin.ts"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@node-rs/argon2": "2.2.2",
+    "cookie-parser": "1.4.7",
+    "express": "5.3.0",
+    "google-auth-library": "11.4.1",
+    "helmet": "9.0.0",
+    "kysely": "0.29.9",
+    "nodemailer": "10.6.7",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "pptxgenjs": "4.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/cookie-parser": "1.4.10",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "eslint": "9.39.5",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "supertest": "7.3.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "image-size": "2.3.0"
+  }
+}

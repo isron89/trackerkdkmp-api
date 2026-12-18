@@ -1,0 +1,40 @@
+# Lingkungan lokal: Postgres 16 (sama dengan Cloud SQL) + Mailpit (penangkap email OTP).
+#   docker compose up -d db mail      → lalu: npm run migrate:dev && npm run dev
+#   docker compose up --build         → semua termasuk api di http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kdkmp
+      POSTGRES_PASSWORD: kdkmp
+      POSTGRES_DB: kdkmp
+      TZ: Asia/Jakarta
+    ports: ['5432:5432']
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kdkmp']
+      interval: 5s
+      retries: 10
+  mail:
+    image: axllent/mailpit:latest
+    ports: ['1025:1025', '8025:8025']
+  migrate:
+    build: .
+    command: ['node', 'dist/src/db/migrate.js']
+    environment:
+      DATABASE_URL: postgres://kdkmp:kdkmp@db:5432/kdkmp
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    build: .
+    env_file: .env.example
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://kdkmp:kdkmp@db:5432/kdkmp
+      SMTP_HOST: mail
+    ports: ['8080:8080']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      mail: { condition: service_started }
+volumes:
+  db-data:

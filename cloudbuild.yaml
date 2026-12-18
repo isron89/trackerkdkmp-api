@@ -1,0 +1,38 @@
+# Build image -> migrasi DB (Cloud Run Job) -> deploy revisi baru.
+# Trigger: tag v* di repo (rilis), atau manual:
+#   gcloud builds submit --config cloudbuild.yaml --substitutions=_ENV=staging,SHORT_SHA=$(git rev-parse --short HEAD)
+# CI (lint, tes, audit) dijalankan di GitHub Actions sebelum tag dibuat.
+substitutions:
+  _REGION: asia-southeast2
+  _ENV: staging
+  _REPO: kdkmp
+  _SERVICE: kdkmp-api
+images:
+  - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA}
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA}', '.']
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA}']
+  - id: migrate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        gcloud run jobs update ${_SERVICE}-migrate --region ${_REGION} \
+          --image ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA} && \
+        gcloud run jobs execute ${_SERVICE}-migrate --region ${_REGION} --wait
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --region=${_REGION}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/${_SERVICE}:${SHORT_SHA}
+options:
+  logging: CLOUD_LOGGING_ONLY
